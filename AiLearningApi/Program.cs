@@ -23,6 +23,16 @@ var groqModel = builder.Configuration["Groq:ChatModel"]
 var groqApiKey = builder.Configuration["Groq:ApiKey"]
     ?? throw new InvalidOperationException("Groq API key is missing.");
 
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AngularApp", policy =>
+    {
+        policy
+            .WithOrigins("http://localhost:4200")
+            .AllowAnyHeader()
+            .AllowAnyMethod();
+    });
+});
 // Register the AI client
 builder.Services.AddSingleton<IChatClient>(_ =>
 {
@@ -43,7 +53,7 @@ var app = builder.Build();
 
 
 app.UseHttpsRedirection();
-
+app.UseCors("AngularApp");
 app.UseAuthorization();
 if (app.Environment.IsDevelopment())
 {
