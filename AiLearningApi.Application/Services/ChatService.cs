@@ -60,24 +60,24 @@ public class ChatService :IChatService
         };
     }
 
+    private static List<ChatMessage> CreateToolMessages(string message)
+    {
+        return new List<ChatMessage>
+        {
+            new ChatMessage(ChatRole.System,
+                    """
+                        You are a helpful materials assistant. Answer general questions normally.                
+                        When the user asks about material inventory, use the GetMaterialInventory tool.
+                        Do not invent inventory quantities. If a material is not found, explain that clearly.
+                    """),
+            new ChatMessage(ChatRole.User, message)
+        };
+    }
+
     public async Task<string> GetManualToolResponseAsync(string message, CancellationToken cancellationToken)
     {
         // create chat messages
-        var messages = new List<ChatMessage>
-        {
-            new ChatMessage(
-                ChatRole.System,
-                """
-                You are a helpful drilling materials assistant.
-                Answer general questions normally.
-                When the user asks about material inventory,
-                use the GetMaterialInventory tool.
-                Do not invent inventory quantities.
-                If a material is not found, explain that clearly.
-                """),
-
-            new ChatMessage(ChatRole.User, message)
-        };
+        var messages = CreateToolMessages(message);
 
         // Register Tool
         var inventoryTool = AIFunctionFactory.Create(_unitOfWork.InventoryRepository.GetMaterialInventory, name: "GetMaterialInventory");
@@ -130,21 +130,7 @@ public class ChatService :IChatService
 
     public async Task<string> GetAutoInvokeToolResponseAsync(string message, CancellationToken cancellationToken)
     {
-        var messages = new List<ChatMessage>
-        {
-            new ChatMessage(
-                ChatRole.System,
-                """
-                You are a helpful drilling materials assistant.
-                Answer general questions normally.
-                When the user asks about material inventory,
-                use the GetMaterialInventory tool.
-                Do not invent inventory quantities.
-                If a material is not found, explain that clearly.
-                """),
-
-            new ChatMessage(ChatRole.User, message)
-        };
+        var messages = CreateToolMessages(message);
 
         var inventoryTool = AIFunctionFactory.Create(
             _unitOfWork.InventoryRepository.GetMaterialInventory);
@@ -166,24 +152,10 @@ public class ChatService :IChatService
 
     public async Task<string> GetMultiToolResponseAsync(string message, CancellationToken cancellationToken)
     {
-        var messages = new List<ChatMessage>
-        {
-            new ChatMessage(
-                ChatRole.System,
-                """
-                You are a helpful drilling materials assistant.
-                Answer general questions normally.
-                When the user asks about material inventory,
-                use the GetMaterialInventory tool.
-                Do not invent inventory quantities.
-                If a material is not found, explain that clearly.
-                """),
+        var messages = CreateToolMessages(message);
 
-            new ChatMessage(ChatRole.User, message)
-        };
-
-        var materialTool = AIFunctionFactory.Create(_unitOfWork.MaterialRepository.GetMaterialDetails);
-        var inventoryTool = AIFunctionFactory.Create(_unitOfWork.InventoryRepository.GetMaterialInventory);
+        var materialTool = AIFunctionFactory.Create(_unitOfWork.MaterialRepository.GetMaterialDetails, name: "GetMaterialDetails");
+        var inventoryTool = AIFunctionFactory.Create(_unitOfWork.InventoryRepository.GetMaterialInventory, name: "GetMaterialInventory");
 
         var options = new ChatOptions
         {
@@ -192,11 +164,47 @@ public class ChatService :IChatService
             Tools = [materialTool, inventoryTool]
         };
 
-        var response = await _chatClient.GetResponseAsync(
-            messages,
-            options,
-            cancellationToken);
+        // Send question and tools to AI
+        var response = await _chatClient.GetResponseAsync(messages, options, cancellationToken);
 
-        return response.Text ?? string.Empty;
+        messages.AddMessages(response);
+
+        // Get tool calls requested by AI
+        List<FunctionCallContent> functionCalls = response.Messages
+            .SelectMany(m => m.Contents.OfType<FunctionCallContent>())
+            .ToList();
+
+        if (functionCalls.Count == 0)
+        {
+            return "Invalid request";
+        }
+
+        // Run requested tools
+        foreach (FunctionCallContent fc in functionCalls)
+        {
+            var callId = fc.CallId;
+            var toolName = fc.Name;
+            object result = "";
+
+            if (fc.Name == "GetMaterialInventory")
+            {
+                var name = fc.Arguments?["materialNumber"]?.ToString() ?? "";
+                result = _unitOfWork.InventoryRepository.GetMaterialInventory(name);
+            }
+            else if (fc.Name == "GetMaterialDetails")
+            {
+                var name = fc.Arguments?["materialNumber"]?.ToString() ?? "";
+                result = _unitOfWork.MaterialRepository.GetMaterialDetails(name);
+            }
+
+            // FunctionResultContent automatically converts the object to JSON for the AI
+            FunctionResultContent functionResultContent = new FunctionResultContent(callId, result);
+            messages.Add(new ChatMessage(ChatRole.Tool, [functionResultContent]));
+        }
+
+        // 8. AI reads the object list, filters it, and gives the final answer
+        ChatResponse finalResponse = await _chatClient.GetResponseAsync(messages, options, cancellationToken);
+
+        return finalResponse.Text ?? string.Empty;
     }
 }

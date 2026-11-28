@@ -48,7 +48,7 @@ builder.Services.AddSingleton<IChatClient>(_ =>
 
     return openAIClient
         .GetChatClient(groqModel)
-        .AsIChatClient();
+        .AsIChatClient().AsBuilder().UseFunctionInvocation().Build();
 });
 builder.Services.AddScoped<ApplicationDbContext>();
 builder.Services.AddTransient<IUnitOfWork, UnitOfWork>();

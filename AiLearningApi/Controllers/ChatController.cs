@@ -41,6 +41,7 @@ public class ChatController : ControllerBase
     [HttpPost("inventoryusingmanualtool")]
     public async Task<ActionResult<object>> GetManualToolMaterialInventory([FromBody] ChatRequest request, CancellationToken cancellationToken)
     {
+        //Ex: get inventory of DP-100
         var inventory = await _chatService.GetManualToolResponseAsync(request.Message, cancellationToken);
         return Ok(inventory);
     }
@@ -55,6 +56,8 @@ public class ChatController : ControllerBase
     [HttpPost("inventoryusingmultitool")]
     public async Task<ActionResult<object>> GetMultiToolMaterialInventory([FromBody] ChatRequest request, CancellationToken cancellationToken)
     {
+        // EX1: Give me the details of DP-100
+        // EX2: Give me the inventory of DP-100
         var inventory = await _chatService.GetMultiToolResponseAsync(request.Message, cancellationToken);
         return Ok(inventory);
     }

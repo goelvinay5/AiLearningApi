@@ -16,7 +16,7 @@ namespace AiLearningApi.Infrastructure.Persistence.Repositories
                 ["DP-100"] = new
                 {
                     MaterialNumber = "DP-100",
-                    Description = "Drill Pipe",
+                    Description = "Drill Bit",
                     Category = "Drilling Equipment"
                 },
                 ["DP-200"] = new
