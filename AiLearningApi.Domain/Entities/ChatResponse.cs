@@ -1,4 +1,4 @@
-﻿namespace AiLearningApi.Models
+﻿namespace AiLearningApi.Domain.Entities
 {
     public class ChatResponse
     {

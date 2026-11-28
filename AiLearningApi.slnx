@@ -1,3 +1,6 @@
 <Solution>
+  <Project Path="AiLearningApi.Application/AiLearningApi.Application.csproj" Id="7190382b-e9b1-4119-b9f8-5b7d86fca876" />
+  <Project Path="AiLearningApi.Domain/AiLearningApi.Domain.csproj" Id="4352387b-413e-4692-a179-7a3cef448027" />
+  <Project Path="AiLearningApi.Infrastructure/AiLearningApi.Infrastructure.csproj" Id="98390f7e-3727-4b95-a94a-d15f2c697ba2" />
   <Project Path="AiLearningApi/AiLearningApi.csproj" />
 </Solution>

@@ -1,9 +1,10 @@
-﻿using Microsoft.Extensions.AI;
+﻿using AiLearningApi.Application.Abstraction.Services;
+using Microsoft.Extensions.AI;
 using System.Runtime.CompilerServices;
 
-namespace AiLearningApi.Services;
+namespace AiLearningApi.Application.Services;
 
-public class ChatService
+public class ChatService :IChatService
 {
     private readonly IChatClient _chatClient;
 
@@ -12,7 +13,7 @@ public class ChatService
         _chatClient = chatClient;
     }
 
-    public async Task<Models.ChatResponse> GetResponseAsync(string message, CancellationToken cancellationToken)
+    public async Task<Domain.Entities.ChatResponse> GetResponseAsync(string message, CancellationToken cancellationToken)
     {
         var messages = CreateMessages(message);
         var options = new ChatOptions
@@ -21,7 +22,7 @@ public class ChatService
             MaxOutputTokens = 500
         };
         var response = await _chatClient.GetResponseAsync(messages, options, cancellationToken);
-        return new Models.ChatResponse
+        return new Domain.Entities.ChatResponse
         {
             Response = response.Text ?? string.Empty,
             InputTokenCount = response.Usage?.InputTokenCount.ToString() ?? "N/A",

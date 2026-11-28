@@ -1,4 +1,7 @@
-using AiLearningApi.Services;
+using AiLearningApi.Application.Abstraction;
+using AiLearningApi.Application.Abstraction.Services;
+using AiLearningApi.Application.Services;
+using AiLearningApi.Infrastructure.Persistence;
 using Microsoft.Extensions.AI;
 using OpenAI;
 using System.ClientModel;
@@ -47,7 +50,9 @@ builder.Services.AddSingleton<IChatClient>(_ =>
         .GetChatClient(groqModel)
         .AsIChatClient();
 });
-builder.Services.AddScoped<ChatService>();
+builder.Services.AddScoped<ApplicationDbContext>();
+builder.Services.AddTransient<IUnitOfWork, UnitOfWork>();
+builder.Services.AddScoped<IChatService, ChatService>();
 
 var app = builder.Build();
 

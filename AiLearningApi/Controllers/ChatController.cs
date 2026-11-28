@@ -1,8 +1,6 @@
-﻿using AiLearningApi.Models;
-using AiLearningApi.Services;
+﻿using AiLearningApi.Application.Abstraction.Services;
+using AiLearningApi.Domain.Entities;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.AI;
-using System.Runtime.CompilerServices;
 using System.Text.Json;
 
 namespace AiLearningApi.Controllers;
@@ -11,15 +9,15 @@ namespace AiLearningApi.Controllers;
 [Route("api/[controller]")]
 public class ChatController : ControllerBase
 {
-    private readonly ChatService _chatService;
+    private readonly IChatService _chatService;
 
-    public ChatController(ChatService chatService)
+    public ChatController(IChatService chatService)
     {
         _chatService = chatService;
     }
 
     [HttpPost]
-    public async Task<ActionResult<Models.ChatResponse>> SendMessage([FromBody] ChatRequest request, CancellationToken cancellationToken)
+    public async Task<ActionResult<ChatResponse>> SendMessage([FromBody] ChatRequest request, CancellationToken cancellationToken)
     {
         var response = await _chatService.GetResponseAsync(request.Message, cancellationToken);
         return Ok(response);

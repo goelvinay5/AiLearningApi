@@ -1,6 +1,6 @@
 ﻿using System.ComponentModel.DataAnnotations;
 
-namespace AiLearningApi.Models
+namespace AiLearningApi.Domain.Entities
 {
     public class ChatRequest
     {
