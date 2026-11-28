@@ -164,47 +164,48 @@ public class ChatService :IChatService
             Tools = [materialTool, inventoryTool]
         };
 
-        // Send question and tools to AI
-        var response = await _chatClient.GetResponseAsync(messages, options, cancellationToken);
-
-        messages.AddMessages(response);
-
-        // Get tool calls requested by AI
-        List<FunctionCallContent> functionCalls = response.Messages
-            .SelectMany(m => m.Contents.OfType<FunctionCallContent>())
-            .ToList();
-
-        if (functionCalls.Count == 0)
+        while (true)
         {
-            return "Invalid request";
-        }
+            // Send question and tools to AI
+            var response = await _chatClient.GetResponseAsync(messages, options, cancellationToken);
 
-        // Run requested tools
-        foreach (FunctionCallContent fc in functionCalls)
-        {
-            var callId = fc.CallId;
-            var toolName = fc.Name;
-            object result = "";
+            messages.AddMessages(response);
 
-            if (fc.Name == "GetMaterialInventory")
+            // Get tool calls requested by AI
+            List<FunctionCallContent> functionCalls = response.Messages
+                .SelectMany(m => m.Contents.OfType<FunctionCallContent>())
+                .ToList();
+
+            if (functionCalls.Count == 0)
             {
-                var name = fc.Arguments?["materialNumber"]?.ToString() ?? "";
-                result = _unitOfWork.InventoryRepository.GetMaterialInventory(name);
-            }
-            else if (fc.Name == "GetMaterialDetails")
-            {
-                var name = fc.Arguments?["materialNumber"]?.ToString() ?? "";
-                result = _unitOfWork.MaterialRepository.GetMaterialDetails(name);
+                // 8. AI reads the object list, filters it, and gives the final answer
+                ChatResponse finalResponse = await _chatClient.GetResponseAsync(messages, options, cancellationToken);
+                return finalResponse.Text ?? string.Empty;
             }
 
-            // FunctionResultContent automatically converts the object to JSON for the AI
-            FunctionResultContent functionResultContent = new FunctionResultContent(callId, result);
-            messages.Add(new ChatMessage(ChatRole.Tool, [functionResultContent]));
+            // Run requested tools
+            foreach (FunctionCallContent fc in functionCalls)
+            {
+                var callId = fc.CallId;
+                var toolName = fc.Name;
+                object result = "";
+
+                if (fc.Name == "GetMaterialInventory")
+                {
+                    var name = fc.Arguments?["materialNumber"]?.ToString() ?? "";
+                    result = _unitOfWork.InventoryRepository.GetMaterialInventory(name);
+                }
+                else if (fc.Name == "GetMaterialDetails")
+                {
+                    var name = fc.Arguments?["materialNumber"]?.ToString() ?? "";
+                    result = _unitOfWork.MaterialRepository.GetMaterialDetails(name);
+                }
+
+                // FunctionResultContent automatically converts the object to JSON for the AI
+                FunctionResultContent functionResultContent = new FunctionResultContent(callId, result);
+                messages.Add(new ChatMessage(ChatRole.Tool, [functionResultContent]));
+            }
         }
 
-        // 8. AI reads the object list, filters it, and gives the final answer
-        ChatResponse finalResponse = await _chatClient.GetResponseAsync(messages, options, cancellationToken);
-
-        return finalResponse.Text ?? string.Empty;
     }
 }
