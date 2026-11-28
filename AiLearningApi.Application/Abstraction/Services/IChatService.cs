@@ -6,5 +6,8 @@ namespace AiLearningApi.Application.Abstraction.Services
     {
         Task<Domain.Entities.ChatResponse> GetResponseAsync(string message, CancellationToken cancellationToken);
         IAsyncEnumerable<string> StreamResponseAsync(string message, [EnumeratorCancellation] CancellationToken cancellationToken = default);
+        Task<string> GetManualToolResponseAsync(string message, CancellationToken cancellationToken);
+        Task<string> GetAutoInvokeToolResponseAsync(string message, CancellationToken cancellationToken);
+        Task<string> GetMultiToolResponseAsync(string message, CancellationToken cancellationToken);
     }
 }

@@ -37,4 +37,25 @@ public class ChatController : ControllerBase
         }
         await Response.WriteAsync("event: done\ndata: [DONE]\n\n", cancellationToken);
     }
+
+    [HttpPost("inventoryusingmanualtool")]
+    public async Task<ActionResult<object>> GetManualToolMaterialInventory([FromBody] ChatRequest request, CancellationToken cancellationToken)
+    {
+        var inventory = await _chatService.GetManualToolResponseAsync(request.Message, cancellationToken);
+        return Ok(inventory);
+    }
+
+    [HttpPost("inventoryusingautoinvoke")]
+    public async Task<ActionResult<object>> GetAutoInvokeToolMaterialInventory([FromBody] ChatRequest request, CancellationToken cancellationToken)
+    {
+        var inventory = await _chatService.GetAutoInvokeToolResponseAsync(request.Message, cancellationToken);
+        return Ok(inventory);
+    }
+
+    [HttpPost("inventoryusingmultitool")]
+    public async Task<ActionResult<object>> GetMultiToolMaterialInventory([FromBody] ChatRequest request, CancellationToken cancellationToken)
+    {
+        var inventory = await _chatService.GetMultiToolResponseAsync(request.Message, cancellationToken);
+        return Ok(inventory);
+    }
 }

@@ -11,16 +11,29 @@ namespace AiLearningApi.Infrastructure.Persistence
         {
             _context = context;
         }
-        private IChatRepository? _chatRepository;
-        public IChatRepository ChatRepository
+        private IInventoryRepository? _inventoryRepository;
+        public IInventoryRepository InventoryRepository
         {
             get
             {
-                if(_chatRepository == null)
+                if(_inventoryRepository == null)
                 {
-                    _chatRepository = new ChatRepository();
+                    _inventoryRepository = new InventoryRepository();
                 }
-                return _chatRepository;
+                return _inventoryRepository;
+            }
+        }
+
+        private IMaterialRepository? _materialRepository;
+        public IMaterialRepository MaterialRepository
+        {
+            get
+            {
+                if (_materialRepository == null)
+                {
+                    _materialRepository = new MaterialRepository();
+                }
+                return _materialRepository;
             }
         }
 

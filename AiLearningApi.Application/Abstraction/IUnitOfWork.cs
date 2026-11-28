@@ -4,6 +4,7 @@ namespace AiLearningApi.Application.Abstraction
 {
     public interface IUnitOfWork
     {
-        public IChatRepository ChatRepository { get; }
+        public IInventoryRepository InventoryRepository { get; }
+        public IMaterialRepository MaterialRepository { get; }
     }
 }
