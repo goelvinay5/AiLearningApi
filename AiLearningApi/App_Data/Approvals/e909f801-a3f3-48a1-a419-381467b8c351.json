@@ -1,0 +1,14 @@
+{
+  "Id": "e909f801-a3f3-48a1-a419-381467b8c351",
+  "ToolName": "UpdateInventory",
+  "Description": "Update inventory for MAT-1001 to 500",
+  "PayloadJson": "{\u0022MaterialNumber\u0022:\u0022MAT-1001\u0022,\u0022NewQuantity\u0022:500}",
+  "Status": 1,
+  "RequestedBy": "demo-user",
+  "DecidedBy": null,
+  "CreatedAtUtc": "2026-12-01T04:12:50.7406574+00:00",
+  "DecidedAtUtc": null,
+  "ExecutedAtUtc": null,
+  "ResultJson": null,
+  "FailureReason": null
+}

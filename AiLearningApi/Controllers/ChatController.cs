@@ -61,4 +61,11 @@ public class ChatController : ControllerBase
         var inventory = await _chatService.GetMultiToolResponseAsync(request.Message, cancellationToken);
         return Ok(inventory);
     }
+
+    [HttpPost("human-approval")]
+    public async Task<IActionResult> HumanApproval([FromBody] ChatRequest request, CancellationToken cancellationToken)
+    {
+        var response = await _chatService.GetHumanApprovalToolResponseAsync(request.Message, cancellationToken);
+        return Ok(response);
+    }
 }

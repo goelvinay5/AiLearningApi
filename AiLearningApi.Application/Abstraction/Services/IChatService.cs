@@ -1,4 +1,5 @@
-﻿using System.Runtime.CompilerServices;
+﻿using AiLearningApi.Application.Models;
+using System.Runtime.CompilerServices;
 
 namespace AiLearningApi.Application.Abstraction.Services
 {
@@ -9,5 +10,6 @@ namespace AiLearningApi.Application.Abstraction.Services
         Task<string> GetManualToolResponseAsync(string message, CancellationToken cancellationToken);
         Task<string> GetAutoInvokeToolResponseAsync(string message, CancellationToken cancellationToken);
         Task<string> GetMultiToolResponseAsync(string message, CancellationToken cancellationToken);
+        Task<HumanApprovalChatResponse> GetHumanApprovalToolResponseAsync(string message, CancellationToken cancellationToken);
     }
 }
