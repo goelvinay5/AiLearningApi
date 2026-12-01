@@ -5,7 +5,7 @@ using System.Runtime.CompilerServices;
 
 namespace AiLearningApi.Application.Services;
 
-public class ChatService :IChatService
+public class ChatService : IChatService
 {
     private readonly IChatClient _chatClient;
     private readonly IUnitOfWork _unitOfWork;
@@ -113,8 +113,8 @@ public class ChatService :IChatService
 
             if (fc.Name == "GetMaterialInventory")
             {
-                var name = fc.Arguments?["materialNumber"]?.ToString() ?? "";
-                result = _unitOfWork.InventoryRepository.GetMaterialInventory(name);
+                var materialNumber = fc.Arguments?["materialNumber"]?.ToString() ?? "";
+                result = _unitOfWork.InventoryRepository.GetMaterialInventory(materialNumber);
             }
 
             // FunctionResultContent automatically converts the object to JSON for the AI
@@ -192,13 +192,13 @@ public class ChatService :IChatService
 
                 if (fc.Name == "GetMaterialInventory")
                 {
-                    var name = fc.Arguments?["materialNumber"]?.ToString() ?? "";
-                    result = _unitOfWork.InventoryRepository.GetMaterialInventory(name);
+                    var materialNumber = fc.Arguments?["materialNumber"]?.ToString() ?? "";
+                    result = _unitOfWork.InventoryRepository.GetMaterialInventory(materialNumber);
                 }
                 else if (fc.Name == "GetMaterialDetails")
                 {
-                    var name = fc.Arguments?["materialNumber"]?.ToString() ?? "";
-                    result = _unitOfWork.MaterialRepository.GetMaterialDetails(name);
+                    var materialNumber = fc.Arguments?["materialNumber"]?.ToString() ?? "";
+                    result = _unitOfWork.MaterialRepository.GetMaterialDetails(materialNumber);
                 }
 
                 // FunctionResultContent automatically converts the object to JSON for the AI
@@ -206,6 +206,95 @@ public class ChatService :IChatService
                 messages.Add(new ChatMessage(ChatRole.Tool, [functionResultContent]));
             }
         }
-
     }
+
+    //public async Task<string> RunHumanApproval(string message, CancellationToken cancellationToken)
+    //{
+    //    var messages = CreateToolMessages(message);
+
+    //    var inventoryTool = AIFunctionFactory.Create(_unitOfWork.InventoryRepository.GetMaterialInventory, name: "GetMaterialInventory");
+
+    //    var options = new ChatOptions
+    //    {
+    //        Temperature = 0.2f,
+    //        MaxOutputTokens = 500,
+    //        Tools = [inventoryTool]
+    //    };
+
+    //    while (true)
+    //    {
+    //        // Send question and tools to AI
+    //        var response = await _chatClient.GetResponseAsync(messages, options, cancellationToken);
+
+    //        messages.AddMessages(response);
+
+    //        // Get tool calls requested by AI
+    //        List<FunctionCallContent> functionCalls = response.Messages
+    //            .SelectMany(m => m.Contents.OfType<FunctionCallContent>())
+    //            .ToList();
+
+    //        if (functionCalls.Count == 0)
+    //        {
+    //            // 8. AI reads the object list, filters it, and gives the final answer
+    //            ChatResponse finalResponse = await _chatClient.GetResponseAsync(messages, options, cancellationToken);
+    //            return finalResponse.Text ?? string.Empty;
+    //        }
+
+    //        foreach (FunctionCallContent fc in functionCalls)
+    //        {
+    //            object result;
+
+    //            if (fc.Name == "GetMaterialInventory")
+    //            {
+    //                var materialNumber = fc.Arguments?["materialNumber"]?.ToString() ?? "";
+    //                result = _unitOfWork.InventoryRepository.GetMaterialInventory(materialNumber);
+    //            }
+    //            else if (fc.Name == "UpdateMaterialInventory")
+    //            {
+    //                string name = fc.Arguments?["materialNumber"]?.ToString() ?? "";
+    //                string quantity = fc.Arguments?["quantity"]?.ToString() ?? "";
+
+    //                Console.Write("Approve this operation? (yes/no): ");
+
+    //                string? approval = Console.ReadLine();
+
+    //                if (string.Equals(
+    //                    approval,
+    //                    "yes",
+    //                    StringComparison.OrdinalIgnoreCase))
+    //                {
+    //                    result = UpdateEmployeeRole(
+    //                        name,
+    //                        newRole);
+    //                }
+    //                else
+    //                {
+    //                    result = new
+    //                    {
+    //                        Success = false,
+    //                        Message = "The operation was rejected."
+    //                    };
+    //                }
+    //            }
+    //            else
+    //            {
+    //                result = new
+    //                {
+    //                    Success = false,
+    //                    Message = $"Unknown tool: {fc.Name}"
+    //                };
+    //            }
+
+    //            FunctionResultContent functionResult =
+    //                new FunctionResultContent(
+    //                    fc.CallId,
+    //                    result);
+
+    //            chatMessages.Add(
+    //                new ChatMessage(
+    //                    ChatRole.Tool,
+    //                    [functionResult]));
+    //        }
+    //    }
+    //}
 }

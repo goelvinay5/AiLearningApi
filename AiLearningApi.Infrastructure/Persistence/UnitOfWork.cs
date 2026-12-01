@@ -2,40 +2,26 @@
 using AiLearningApi.Application.Abstraction.Repositories;
 using AiLearningApi.Infrastructure.Persistence.Repositories;
 
-namespace AiLearningApi.Infrastructure.Persistence
+namespace AiLearningApi.Infrastructure.Persistence;
+
+public class UnitOfWork : IUnitOfWork
 {
-    public class UnitOfWork : IUnitOfWork
+    private readonly ApplicationDbContext _context;
+    private readonly IInventoryRepository _inventoryRepository;
+    public UnitOfWork(ApplicationDbContext context, IInventoryRepository inventoryRepository)
     {
-        private readonly ApplicationDbContext _context;
-        public UnitOfWork(ApplicationDbContext context)
-        {
-            _context = context;
-        }
-        private IInventoryRepository? _inventoryRepository;
-        public IInventoryRepository InventoryRepository
-        {
-            get
-            {
-                if(_inventoryRepository == null)
-                {
-                    _inventoryRepository = new InventoryRepository();
-                }
-                return _inventoryRepository;
-            }
-        }
+        _context = context;
+        _inventoryRepository = inventoryRepository;
+    }
 
-        private IMaterialRepository? _materialRepository;
-        public IMaterialRepository MaterialRepository
+    public IInventoryRepository InventoryRepository => _inventoryRepository;
+    private IMaterialRepository? _materialRepository;
+    public IMaterialRepository MaterialRepository
+    {
+        get
         {
-            get
-            {
-                if (_materialRepository == null)
-                {
-                    _materialRepository = new MaterialRepository();
-                }
-                return _materialRepository;
-            }
+            _materialRepository ??= new MaterialRepository();
+            return _materialRepository;
         }
-
     }
 }

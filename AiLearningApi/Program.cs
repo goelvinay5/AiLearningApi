@@ -1,7 +1,9 @@
 using AiLearningApi.Application.Abstraction;
+using AiLearningApi.Application.Abstraction.Repositories;
 using AiLearningApi.Application.Abstraction.Services;
 using AiLearningApi.Application.Services;
 using AiLearningApi.Infrastructure.Persistence;
+using AiLearningApi.Infrastructure.Persistence.Repositories;
 using Microsoft.Extensions.AI;
 using OpenAI;
 using System.ClientModel;
@@ -13,8 +15,6 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
-
-
 
 // Read Groq configuration
 var groqUrl = builder.Configuration["Groq:Endpoint"]
@@ -50,9 +50,18 @@ builder.Services.AddSingleton<IChatClient>(_ =>
         .GetChatClient(groqModel)
         .AsIChatClient().AsBuilder().UseFunctionInvocation().Build();
 });
+
 builder.Services.AddScoped<ApplicationDbContext>();
+
+var approvalStoragePath = Path.Combine(builder.Environment.ContentRootPath, builder.Configuration["ApprovalStorage:Directory"] ?? "App_Data/Approvals");
+builder.Services.AddSingleton<IApprovalStore>(_ => new FileApprovalStore(approvalStoragePath));
+
+var inventoryStoragePath = Path.Combine(builder.Environment.ContentRootPath, builder.Configuration["InventoryStorage:Directory"] ?? "App_Data/Inventory");
+builder.Services.AddSingleton<IInventoryRepository>(_ => new InventoryRepository(inventoryStoragePath));
+
 builder.Services.AddTransient<IUnitOfWork, UnitOfWork>();
 builder.Services.AddScoped<IChatService, ChatService>();
+builder.Services.AddScoped<IApprovalService, ApprovalService>();
 
 var app = builder.Build();
 

@@ -1,0 +1,26 @@
+[
+  {
+    "MaterialNumber": "MAT-1001",
+    "Quantity": 100
+  },
+  {
+    "MaterialNumber": "MAT-1002",
+    "Quantity": 250
+  },
+  {
+    "MaterialNumber": "DP-100",
+    "Quantity": 100
+  },
+  {
+    "MaterialNumber": "DP-200",
+    "Quantity": 250
+  },
+  {
+    "MaterialNumber": "DP-300",
+    "Quantity": 100
+  },
+  {
+    "MaterialNumber": "DP-400",
+    "Quantity": 250
+  }
+]
