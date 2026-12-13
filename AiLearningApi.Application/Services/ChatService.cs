@@ -4,6 +4,7 @@ using AiLearningApi.Application.Models;
 using Microsoft.Extensions.AI;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
+using System.Text.Json;
 
 namespace AiLearningApi.Application.Services;
 
@@ -374,93 +375,19 @@ public class ChatService : IChatService
         };
     }
 
-    //public async Task<string> RunHumanApproval(string message, CancellationToken cancellationToken)
-    //{
-    //    var messages = CreateToolMessages(message);
-
-    //    var inventoryTool = AIFunctionFactory.Create(_unitOfWork.InventoryRepository.GetMaterialInventory, name: "GetMaterialInventory");
-
-    //    var options = new ChatOptions
-    //    {
-    //        Temperature = 0.2f,
-    //        MaxOutputTokens = 500,
-    //        Tools = [inventoryTool]
-    //    };
-
-    //    while (true)
-    //    {
-    //        // Send question and tools to AI
-    //        var response = await _chatClient.GetResponseAsync(messages, options, cancellationToken);
-
-    //        messages.AddMessages(response);
-
-    //        // Get tool calls requested by AI
-    //        List<FunctionCallContent> functionCalls = response.Messages
-    //            .SelectMany(m => m.Contents.OfType<FunctionCallContent>())
-    //            .ToList();
-
-    //        if (functionCalls.Count == 0)
-    //        {
-    //            // 8. AI reads the object list, filters it, and gives the final answer
-    //            ChatResponse finalResponse = await _chatClient.GetResponseAsync(messages, options, cancellationToken);
-    //            return finalResponse.Text ?? string.Empty;
-    //        }
-
-    //        foreach (FunctionCallContent fc in functionCalls)
-    //        {
-    //            object result;
-
-    //            if (fc.Name == "GetMaterialInventory")
-    //            {
-    //                var materialNumber = fc.Arguments?["materialNumber"]?.ToString() ?? "";
-    //                result = _unitOfWork.InventoryRepository.GetMaterialInventory(materialNumber);
-    //            }
-    //            else if (fc.Name == "UpdateMaterialInventory")
-    //            {
-    //                string name = fc.Arguments?["materialNumber"]?.ToString() ?? "";
-    //                string quantity = fc.Arguments?["quantity"]?.ToString() ?? "";
-
-    //                Console.Write("Approve this operation? (yes/no): ");
-
-    //                string? approval = Console.ReadLine();
-
-    //                if (string.Equals(
-    //                    approval,
-    //                    "yes",
-    //                    StringComparison.OrdinalIgnoreCase))
-    //                {
-    //                    result = UpdateEmployeeRole(
-    //                        name,
-    //                        newRole);
-    //                }
-    //                else
-    //                {
-    //                    result = new
-    //                    {
-    //                        Success = false,
-    //                        Message = "The operation was rejected."
-    //                    };
-    //                }
-    //            }
-    //            else
-    //            {
-    //                result = new
-    //                {
-    //                    Success = false,
-    //                    Message = $"Unknown tool: {fc.Name}"
-    //                };
-    //            }
-
-    //            FunctionResultContent functionResult =
-    //                new FunctionResultContent(
-    //                    fc.CallId,
-    //                    result);
-
-    //            chatMessages.Add(
-    //                new ChatMessage(
-    //                    ChatRole.Tool,
-    //                    [functionResult]));
-    //        }
-    //    }
-    //}
+    public async Task<EmployeeResponse?> GetStructuredEmployeeResponseAsync(string prompt, CancellationToken cancellationToken)
+    {
+        var messages = new[]
+        {
+            new ChatMessage(ChatRole.System, "You are an assistant that provides employee information."),
+            new ChatMessage(ChatRole.User, prompt)
+        };
+        var options = new ChatOptions
+        {
+            Temperature = 0,
+            ResponseFormat = ChatResponseFormat.ForJsonSchema<EmployeeResponse>()
+        };
+        var response = await _chatClient.GetResponseAsync(messages, options, cancellationToken);
+        return JsonSerializer.Deserialize<EmployeeResponse>(response.Text, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+    }
 }

@@ -68,4 +68,11 @@ public class ChatController : ControllerBase
         var response = await _chatService.GetHumanApprovalToolResponseAsync(request.Message, cancellationToken);
         return Ok(response);
     }
+
+    [HttpPost("structured-output")]
+    public async Task<IActionResult> StructuredOutput([FromBody] ChatRequest request, CancellationToken cancellationToken)
+    {
+        var response = await _chatService.GetStructuredEmployeeResponseAsync(request.Message, cancellationToken);
+        return Ok(response);
+    }
 }

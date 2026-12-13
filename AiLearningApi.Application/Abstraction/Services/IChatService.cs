@@ -11,5 +11,6 @@ namespace AiLearningApi.Application.Abstraction.Services
         Task<string> GetAutoInvokeToolResponseAsync(string message, CancellationToken cancellationToken);
         Task<string> GetMultiToolResponseAsync(string message, CancellationToken cancellationToken);
         Task<HumanApprovalChatResponse> GetHumanApprovalToolResponseAsync(string message, CancellationToken cancellationToken);
+        Task<EmployeeResponse?> GetStructuredEmployeeResponseAsync(string prompt, CancellationToken cancellationToken);
     }
 }
