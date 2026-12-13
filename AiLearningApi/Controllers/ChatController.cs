@@ -19,7 +19,7 @@ public class ChatController : ControllerBase
     [HttpPost]
     public async Task<ActionResult<ChatResponse>> SendMessage([FromBody] ChatRequest request, CancellationToken cancellationToken)
     {
-        var response = await _chatService.GetResponseAsync(request.Message, cancellationToken);
+        var response = await _chatService.GetResponseAsync(request.Message, request.ConversationId, cancellationToken);
         return Ok(response);
     }
 
@@ -29,7 +29,7 @@ public class ChatController : ControllerBase
         Response.ContentType = "text/event-stream";
         Response.Headers.CacheControl = "no-cache";
         Response.Headers.Append("X-Accel-Buffering", "no");
-        await foreach (var chunk in _chatService.StreamResponseAsync(request.Message, cancellationToken))
+        await foreach (var chunk in _chatService.StreamResponseAsync(request.Message, request.ConversationId, cancellationToken))
         {
             var data = JsonSerializer.Serialize(chunk);
             await Response.WriteAsync($"data: {data}\n\n", cancellationToken);

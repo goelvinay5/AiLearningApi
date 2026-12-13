@@ -1,10 +1,13 @@
 ﻿using AiLearningApi.Application.Abstraction;
+using AiLearningApi.Application.Abstraction.Repositories;
 using AiLearningApi.Application.Abstraction.Services;
 using AiLearningApi.Application.Models;
+using AiLearningApi.Domain.Entities;
 using Microsoft.Extensions.AI;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
+using ConversationMessage = AiLearningApi.Domain.Entities.ChatMessage;
 
 namespace AiLearningApi.Application.Services;
 
@@ -13,33 +16,92 @@ public class ChatService : IChatService
     private readonly IChatClient _chatClient;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IApprovalService _approvalService;
+    private readonly IConversationRepository _conversationRepository;
 
-    public ChatService(IChatClient chatClient, IUnitOfWork unitOfWork, IApprovalService approvalService)
+    public ChatService(IChatClient chatClient, IUnitOfWork unitOfWork, IApprovalService approvalService, IConversationRepository conversationRepository)
     {
         _chatClient = chatClient;
         _unitOfWork = unitOfWork;
         _approvalService = approvalService;
+        _conversationRepository = conversationRepository;
     }
 
-    public async Task<Domain.Entities.ChatResponse> GetResponseAsync(string message, CancellationToken cancellationToken)
+
+    public async Task<Domain.Entities.ChatResponse> GetResponseAsync(string message, Guid? conversationId, CancellationToken cancellationToken)
     {
-        var messages = CreateMessages(message);
+        // 1. Retrieve existing conversation or create a new one.
+        Conversation conversation;
+        if (conversationId.HasValue)
+        {
+            conversation = await _conversationRepository.GetByIdAsync(conversationId.Value, cancellationToken)
+                ?? throw new KeyNotFoundException($"Conversation '{conversationId}' was not found.");
+        }
+        else
+        {
+            conversation = new Conversation();
+            await _conversationRepository.AddAsync(conversation, cancellationToken);
+        }
+        // 2. Build AI messages using conversation history.
+        var messages = new List<Microsoft.Extensions.AI.ChatMessage>{
+            new(ChatRole.System, "You are a helpful AI assistant. Explain technical concepts in simple language.")
+        };
+        foreach (var previousMessage in conversation.Messages.OrderBy(x => x.CreatedAtUtc))
+        {
+            messages.Add(new Microsoft.Extensions.AI.ChatMessage(
+                previousMessage.Role switch
+                {
+                    "user" => ChatRole.User,
+                    "assistant" => ChatRole.Assistant,
+                    _ => throw new InvalidOperationException(
+                        $"Unsupported chat role: {previousMessage.Role}")
+                },
+                previousMessage.Content));
+        }
+        // 3. Add current user message.
+        messages.Add(new Microsoft.Extensions.AI.ChatMessage(ChatRole.User, message));
+        // 4. Get AI response.
         var options = new ChatOptions
         {
             Temperature = 0.7f,
             MaxOutputTokens = 500
         };
         var response = await _chatClient.GetResponseAsync(messages, options, cancellationToken);
+        var assistantMessage = response.Text ?? string.Empty;
+        // 5. Persist user and assistant messages.
+        var now = DateTime.UtcNow;
+        var chatMessages = new[]
+            {
+                new ConversationMessage
+                {
+                    ConversationId = conversation.Id,
+                    Role = "user",
+                    Content = message,
+                    CreatedAtUtc = now
+                },
+                new ConversationMessage
+                {
+                    ConversationId = conversation.Id,
+                    Role = "assistant",
+                    Content = assistantMessage,
+                    CreatedAtUtc = now.AddMilliseconds(1)
+                }
+            };
+        await _conversationRepository.AddMessagesAsync(chatMessages, cancellationToken);
+        conversation.UpdatedAtUtc = now;
+        await _conversationRepository.SaveChangesAsync(cancellationToken);
+        // 6. Return response and conversation ID.
         return new Domain.Entities.ChatResponse
         {
-            Response = response.Text ?? string.Empty,
+            ConversationId = conversation.Id,
+            Response = assistantMessage,
             InputTokenCount = response.Usage?.InputTokenCount.ToString() ?? "N/A",
             OutputTokenCount = response.Usage?.OutputTokenCount.ToString() ?? "N/A"
         };
     }
 
+
     // Streaming response
-    public async IAsyncEnumerable<string> StreamResponseAsync(string message, [EnumeratorCancellation] CancellationToken cancellationToken = default)
+    public async IAsyncEnumerable<string> StreamResponseAsync(string message, Guid? conversationId, [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
         var messages = CreateMessages(message);
         var options = new ChatOptions
@@ -56,34 +118,34 @@ public class ChatService : IChatService
         }
     }
 
-    private static List<ChatMessage> CreateMessages(string message)
+    private static List<Microsoft.Extensions.AI.ChatMessage> CreateMessages(string message)
     {
-        return new List<ChatMessage>
+        return new List<Microsoft.Extensions.AI.ChatMessage>
         {
-            new ChatMessage(ChatRole.System, "You are a helpful AI assistant. " + "Explain technical concepts in simple language."),
-            new ChatMessage(ChatRole.User, message)
+            new Microsoft.Extensions.AI.ChatMessage(ChatRole.System, "You are a helpful AI assistant. " + "Explain technical concepts in simple language."),
+            new Microsoft.Extensions.AI.ChatMessage(ChatRole.User, message)
         };
     }
 
-    private static List<ChatMessage> CreateToolMessages(string message)
+    private static List<Microsoft.Extensions.AI.ChatMessage> CreateToolMessages(string message)
     {
-        return new List<ChatMessage>
+        return new List<Microsoft.Extensions.AI.ChatMessage>
         {
-            new ChatMessage(ChatRole.System,
+            new Microsoft.Extensions.AI.ChatMessage(ChatRole.System,
                     """
                         You are a helpful materials assistant. Answer general questions normally.                
                         When the user asks about material inventory, use the GetMaterialInventory tool.
                         Do not invent inventory quantities. If a material is not found, explain that clearly.
                     """),
-            new ChatMessage(ChatRole.User, message)
+            new Microsoft.Extensions.AI.ChatMessage(ChatRole.User, message)
         };
     }
 
-    private static List<ChatMessage> CreateApprovalMessages(string message)
+    private static List<Microsoft.Extensions.AI.ChatMessage> CreateApprovalMessages(string message)
     {
-        return new List<ChatMessage>
+        return new List<Microsoft.Extensions.AI.ChatMessage>
         {
-            new ChatMessage(
+            new Microsoft.Extensions.AI.ChatMessage(
                 ChatRole.System,
                 """
                 You are a helpful materials assistant.
@@ -94,7 +156,7 @@ public class ChatService : IChatService
                 Do not attempt to bypass the approval process.
                 """
             ),
-            new ChatMessage(ChatRole.User, message)
+            new Microsoft.Extensions.AI.ChatMessage(ChatRole.User, message)
         };
     }
 
@@ -143,11 +205,11 @@ public class ChatService : IChatService
 
             // FunctionResultContent automatically converts the object to JSON for the AI
             FunctionResultContent functionResultContent = new FunctionResultContent(callId, result);
-            messages.Add(new ChatMessage(ChatRole.Tool, [functionResultContent]));
+            messages.Add(new Microsoft.Extensions.AI.ChatMessage(ChatRole.Tool, [functionResultContent]));
         }
 
         // 8. AI reads the object list, filters it, and gives the final answer
-        ChatResponse finalResponse = await _chatClient.GetResponseAsync(messages, options, cancellationToken);
+        Microsoft.Extensions.AI.ChatResponse finalResponse = await _chatClient.GetResponseAsync(messages, options, cancellationToken);
 
         return finalResponse.Text ?? string.Empty;
     }
@@ -203,7 +265,7 @@ public class ChatService : IChatService
             if (functionCalls.Count == 0)
             {
                 // 8. AI reads the object list, filters it, and gives the final answer
-                ChatResponse finalResponse = await _chatClient.GetResponseAsync(messages, options, cancellationToken);
+                Microsoft.Extensions.AI.ChatResponse finalResponse = await _chatClient.GetResponseAsync(messages, options, cancellationToken);
                 return finalResponse.Text ?? string.Empty;
             }
 
@@ -227,7 +289,7 @@ public class ChatService : IChatService
 
                 // FunctionResultContent automatically converts the object to JSON for the AI
                 FunctionResultContent functionResultContent = new FunctionResultContent(callId, result);
-                messages.Add(new ChatMessage(ChatRole.Tool, [functionResultContent]));
+                messages.Add(new Microsoft.Extensions.AI.ChatMessage(ChatRole.Tool, [functionResultContent]));
             }
         }
     }
@@ -363,7 +425,7 @@ public class ChatService : IChatService
                     };
                 }
                 var functionResult = new FunctionResultContent(functionCall.CallId, result);
-                messages.Add(new ChatMessage(ChatRole.Tool, [functionResult]));
+                messages.Add(new Microsoft.Extensions.AI.ChatMessage(ChatRole.Tool, [functionResult]));
             }
         }
         return new HumanApprovalChatResponse
@@ -379,8 +441,8 @@ public class ChatService : IChatService
     {
         var messages = new[]
         {
-            new ChatMessage(ChatRole.System, "You are an assistant that provides employee information."),
-            new ChatMessage(ChatRole.User, prompt)
+            new Microsoft.Extensions.AI.ChatMessage(ChatRole.System, "You are an assistant that provides employee information."),
+            new Microsoft.Extensions.AI.ChatMessage(ChatRole.User, prompt)
         };
         var options = new ChatOptions
         {

@@ -7,6 +7,8 @@ using AiLearningApi.Infrastructure.Persistence.Repositories;
 using Microsoft.Extensions.AI;
 using OpenAI;
 using System.ClientModel;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -51,7 +53,14 @@ builder.Services.AddSingleton<IChatClient>(_ =>
         .AsIChatClient().AsBuilder().UseFunctionInvocation().Build();
 });
 
-builder.Services.AddScoped<ApplicationDbContext>();
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection") 
+    ?? throw new InvalidOperationException("Database connection string 'DefaultConnection' is missing.");
+builder.Services.AddDbContext<ApplicationDbContext>(options =>
+{
+    options.UseMySQL(connectionString);
+    options.LogTo(Console.WriteLine, LogLevel.Information);
+    options.EnableDetailedErrors();
+});
 
 var approvalStoragePath = Path.Combine(builder.Environment.ContentRootPath, builder.Configuration["ApprovalStorage:Directory"] ?? "App_Data/Approvals");
 builder.Services.AddSingleton<IApprovalStore>(_ => new FileApprovalStore(approvalStoragePath));
@@ -62,6 +71,7 @@ builder.Services.AddSingleton<IInventoryRepository>(_ => new InventoryRepository
 builder.Services.AddTransient<IUnitOfWork, UnitOfWork>();
 builder.Services.AddScoped<IChatService, ChatService>();
 builder.Services.AddScoped<IApprovalService, ApprovalService>();
+builder.Services.AddScoped<IConversationRepository, ConversationRepository>();
 
 var app = builder.Build();
 
